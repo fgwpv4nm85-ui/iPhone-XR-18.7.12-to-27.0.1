@@ -1,0 +1,6 @@
+{
+  "name": "PortLab",
+  "description": "USB hardware telemetry, firmware compatibility audit, and Swift/Python tooling for iPhone XR.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
