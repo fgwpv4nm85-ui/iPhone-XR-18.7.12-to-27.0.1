@@ -1,4 +1,4 @@
-export type WorkspaceTab = 'telemetry' | 'compatibility' | 'api-bridge' | 'code';
+export type WorkspaceTab = 'telemetry' | 'compatibility' | 'api-bridge' | 'code' | 'slides';
 
 export type TelemetrySourceKind = 'reference' | 'imported' | 'webusb';
 

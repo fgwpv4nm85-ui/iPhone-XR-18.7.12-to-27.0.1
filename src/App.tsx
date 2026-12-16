@@ -9,6 +9,7 @@ import { TelemetryView } from './components/TelemetryView';
 import { CompatibilityView } from './components/CompatibilityView';
 import { ApiBridgeView } from './components/ApiBridgeView';
 import { CodeWorkbenchView } from './components/CodeWorkbenchView';
+import { GoogleSlidesView } from './components/GoogleSlidesView';
 import { ImportTelemetryModal } from './components/ImportTelemetryModal';
 import { APPLE_VENDOR_ID, REFERENCE_XR_SNAPSHOT } from './data/hardwareSpecs';
 import { buildWebUsbSnapshot, type WebUsbDeviceLike } from './utils/telemetryParser';
@@ -165,6 +166,14 @@ export default function App() {
 
         {activeTab === 'code' && (
           <CodeWorkbenchView config={codeConfig} onUpdateConfig={handleUpdateConfig} />
+        )}
+
+        {activeTab === 'slides' && (
+          <GoogleSlidesView
+            snapshot={snapshot}
+            sourceVersion={codeConfig.sourceVersion}
+            targetVersion={codeConfig.targetVersion}
+          />
         )}
       </main>
 

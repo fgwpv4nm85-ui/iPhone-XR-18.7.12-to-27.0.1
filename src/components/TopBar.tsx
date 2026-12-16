@@ -13,6 +13,7 @@ const NAV_ITEMS: Array<{ id: WorkspaceTab; label: string }> = [
   { id: 'compatibility', label: 'Compatibility' },
   { id: 'api-bridge', label: 'API Bridge' },
   { id: 'code', label: 'Code' },
+  { id: 'slides', label: 'Google Slides' },
 ];
 
 export function TopBar({ activeTab, onSelectTab, onProbeUsb, probingUsb }: TopBarProps) {
