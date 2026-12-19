@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { ExternalLink, FileText, Loader2, Plus, Presentation, RefreshCw, Sparkles, LogOut } from 'lucide-react';
-import { initAuth, googleSignIn, getAccessToken, logout } from '../utils/googleAuth';
+import { ExternalLink, FileText, Loader2, Plus, Presentation, RefreshCw, Sparkles, LogOut, FolderSearch } from 'lucide-react';
+import { initAuth, googleSignIn, getAccessToken, logout, openGooglePicker, type PickerFile } from '../utils/googleAuth';
 import type { DeviceTelemetrySnapshot } from '../types/telemetry';
 
 interface GoogleSlidesViewProps {
@@ -24,6 +24,7 @@ export function GoogleSlidesView({ snapshot, sourceVersion, targetVersion }: Goo
   const [creating, setCreating] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [pickedFiles, setPickedFiles] = useState<PickerFile[]>([]);
 
   useEffect(() => {
     const unsubscribe = initAuth(
@@ -58,6 +59,7 @@ export function GoogleSlidesView({ snapshot, sourceVersion, targetVersion }: Goo
     await logout();
     setNeedsAuth(true);
     setPresentations([]);
+    setPickedFiles([]);
   };
 
   const fetchPresentations = async () => {
@@ -84,6 +86,23 @@ export function GoogleSlidesView({ snapshot, sourceVersion, targetVersion }: Goo
       setError(err?.message || 'Could not load presentations from Google Drive');
     } finally {
       setLoadingList(false);
+    }
+  };
+
+  const handleLaunchPicker = async () => {
+    const token = await getAccessToken();
+    if (!token) {
+      setNeedsAuth(true);
+      return;
+    }
+    setError(null);
+    try {
+      openGooglePicker(token, (file) => {
+        setPickedFiles((prev) => [file, ...prev.filter((f) => f.id !== file.id)]);
+        setSuccessMessage(`Selected file from Google Drive: "${file.name}"`);
+      });
+    } catch (err: any) {
+      setError(err?.message || 'Failed to open Google Picker');
     }
   };
 
@@ -116,7 +135,6 @@ export function GoogleSlidesView({ snapshot, sourceVersion, targetVersion }: Goo
       const presentation = await createRes.json();
       const presentationId = presentation.presentationId;
 
-      // Add slides and content via batchUpdate
       const requests = [
         {
           createSlide: {
@@ -165,15 +183,14 @@ export function GoogleSlidesView({ snapshot, sourceVersion, targetVersion }: Goo
         </div>
         <div className="space-y-2">
           <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
-            Connect Google Slides to PortLab
+            Connect Google Workspace to PortLab
           </h1>
           <p className="text-sm text-[#475569] max-w-md mx-auto leading-relaxed">
-            Sign in with your Google account to view existing presentations, export automated device telemetry decks, and synchronize your hardware compatibility reports directly to Google Slides.
+            Sign in with your Google account to use Google Picker, view existing presentations, and export automated device telemetry decks directly to Google Slides.
           </p>
         </div>
 
         <div className="pt-2 flex justify-center">
-          {/* Official Google Sign-In Button */}
           <button
             type="button"
             onClick={handleLogin}
@@ -207,17 +224,26 @@ export function GoogleSlidesView({ snapshot, sourceVersion, targetVersion }: Goo
           <div className="flex items-center gap-2 text-xs font-mono text-[#15803D]">
             <span>● Google Workspace Connected</span>
             <span aria-hidden="true">·</span>
-            <span>Google Slides &amp; Drive APIs Active</span>
+            <span>Google Slides, Drive &amp; Picker APIs Active</span>
           </div>
           <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-[#0F172A]">
-            Google Slides presentations
+            Google Slides &amp; Google Picker
           </h1>
           <p className="text-sm leading-relaxed text-[#475569]">
-            Export a comprehensive hardware telemetry and iOS compatibility presentation directly into your Google Slides account, or open and manage existing decks.
+            Select files from Google Drive using Google Picker, export hardware telemetry decks into Google Slides, and manage your presentations.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={handleLaunchPicker}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-[#0F172A] bg-[#EEF1F5] hover:bg-[#E2E7EE] rounded-md transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <FolderSearch className="w-4 h-4 text-[#1D4ED8]" aria-hidden="true" />
+            <span>Launch Google Picker</span>
+          </button>
+
           <button
             type="button"
             onClick={handleCreatePresentation}
@@ -266,6 +292,42 @@ export function GoogleSlidesView({ snapshot, sourceVersion, targetVersion }: Goo
           <span>✖ {error}</span>
           <button type="button" onClick={() => setError(null)} className="text-current font-bold">×</button>
         </div>
+      )}
+
+      {/* Picked Files from Google Picker */}
+      {pickedFiles.length > 0 && (
+        <section className="bg-white border border-[#DCE1E8] rounded-lg overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#EEF1F5] flex items-center justify-between">
+            <h2 className="text-[15px] font-semibold text-[#0F172A]">Picked Files from Google Drive</h2>
+            <span className="text-xs font-mono text-[#64748B]">{pickedFiles.length} selected</span>
+          </div>
+          <div className="divide-y divide-[#EEF1F5]">
+            {pickedFiles.map((file) => (
+              <div key={file.id} className="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-[#F9FAFB] transition-colors">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 bg-[#EFF6FF] text-[#1D4ED8] rounded-md flex items-center justify-center shrink-0">
+                    <FileText className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#0F172A] truncate">{file.name}</p>
+                    <p className="text-xs font-mono text-[#64748B] truncate">ID: {file.id}</p>
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  <a
+                    href={file.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-md transition-colors"
+                  >
+                    <span>Open File</span>
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Highlight Card for Export Preview */}
